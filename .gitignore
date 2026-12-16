@@ -1,0 +1,46 @@
+# CMake / Ninja 构建目录与生成文件
+/out/
+/build/
+/cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+install_manifest.txt
+build.ninja
+.ninja_deps
+.ninja_log
+CMakeUserPresets.json
+
+# MSVC 编译产物与 C++ 模块缓存
+*.obj
+*.pdb
+*.ilk
+*.exe
+*.ifc
+*.bmi
+*.obj.modmap
+
+# IDE / 编辑器
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# LSP 缓存 / 编译数据库
+.cache/
+compile_commands.json
+
+# 临时文件和本地配置
+*.tmp
+*.log
+Thumbs.db
+Desktop.ini
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+id_rsa
+id_ed25519

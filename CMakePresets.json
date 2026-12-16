@@ -1,0 +1,44 @@
+{
+    "version": 6,
+    "cmakeMinimumRequired": {
+        "major": 4,
+        "minor": 5,
+        "patch": 0
+    },
+    "configurePresets": [
+        {
+            "name": "default",
+            "displayName": "Release + Ninja（mkui SDK：SDL3 + Vulkan，/MT）",
+            "description": "mkui SDK 只有 Release/MT 单配置静态包，因此固定 Release；Debug 会 /MTd 不匹配。",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/out/build/release",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_CXX_STANDARD": "23",
+                "MKUI_ROOT": "C:/Cpp_Libs/mt/lib/Release/mkui",
+                "SDL3_DIR": "C:/Cpp_Libs/mt/lib/Release/SDL3/cmake",
+                "SDL3_ROOT": "C:/Cpp_Libs/mt/lib/Release/SDL3",
+                "Vulkan_ROOT": "C:/VulkanSDK/1.4.363.1"
+            }
+        },
+        {
+            "name": "Configure preset using toolchain file",
+            "displayName": "Configure preset using toolchain file",
+            "description": "Sets Ninja generator, build and install directory",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/out/build/${presetName}",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_TOOLCHAIN_FILE": "",
+                "CMAKE_INSTALL_PREFIX": "${sourceDir}/out/install/${presetName}"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "default",
+            "configurePreset": "default",
+            "jobs": 16
+        }
+    ]
+}

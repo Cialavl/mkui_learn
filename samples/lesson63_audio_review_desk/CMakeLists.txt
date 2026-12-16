@@ -1,0 +1,20 @@
+mklearn_sample(lesson63 SOURCES
+    src/main.cpp
+    src/ui/toolbar.cppm
+    src/ui/library.cppm
+    src/ui/timeline/scope.cppm
+    src/ui/timeline/range.cppm
+    src/ui/timeline/root.cppm
+    src/ui/inspector.cppm
+    src/ui/body.cppm
+    src/ui/footer.cppm
+    src/ui/history.cppm
+    src/ui/root.cppm
+    src/domain/messages.cppm
+    src/domain/signal.cppm
+    src/domain/analyser.cppm
+    src/windows/studio.cppm
+    src/windows/controls.cpp
+    src/windows/jobs.cpp
+    src/windows/history.cppm
+)
