@@ -5,8 +5,12 @@ using namespace Mk::ui;
 struct Transcript {
     static constexpr auto title = "53  /  字幕修订";
     Mk::View<Transcript> window;
+    LayoutToken outlines;
     struct Draft { std::string line; std::string speaker; };
-    std::array<Draft, 2> drafts;
+    std::array<Draft, 2> drafts{{
+        {"早上好，这里是清晨电台。今天的节目从一段雨后的街道录音开始。听一听，远处的第一班公交车正在经过。", "主播 A"},
+        {"感谢收听，我们下期再见。", "主播 B"}
+    }};
     int scene{};
     bool wantsDetails = true;
     static constexpr float margin = 16, gap = 12;
@@ -16,19 +20,52 @@ struct Transcript {
     auto layout() {
         return column("root"_id).margin(margin).spacing(gap).children(
             row("tools"_id).margin(0).children(
-                label("title"_id, "字幕修订"), button("toggle"_id, "切换属性栏")),
+                button("outline"_id, "查看边界"), button("toggle"_id, "切换属性栏")),
             row("body"_id).margin(0).spacing(gap).children(
                 column("scenes"_id).margin(0).children(
                     label("track"_id, "段落"), button("a"_id, "01  开场"),
                     button("b"_id, "02  片尾")),
                 card("editor"_id).margin(0).padding(14).child(
-                    column("fields"_id).margin(0).children(
+                    column("fields"_id).margin(0).spacing(10).children(
                         label("heading"_id, "当前段落 · 开场"),
-                        inputTextString("line"_id), label("note"_id, "切换宽度会保留草稿"))),
+                        inputTextString("line"_id), childRegion("preview"_id),
+                        label("note"_id, ""))),
                 column("details"_id).margin(0).children(
                     label("heading"_id, "说话人"), inputTextString("speaker"_id),
                     label("hint"_id, "仅当前会话有效"))),
             label("status"_id, ""));
+    }
+
+    void toggleOutlines() {
+        auto& button = window["tools"_id]["outline"_id];
+        if (outlines) {
+            outlines.reset();
+            button.label = "查看边界";
+            return;
+        }
+        outlines = window.host().onLayoutIssue([this](const LayoutFrame& frame) {
+            const auto issues = std::ranges::count_if(frame.issues, [&](const auto& issue) {
+                return frame.records[issue.node].role == LayoutRole::Part;
+            });
+            window["tools"_id]["outline"_id].label = std::format("关闭边界 ({})", issues);
+        }, true);
+    }
+
+    void drawPreview() {
+        // 绘制和诊断共用同一个屏幕矩形，不必为子窗取整额外减去 1 px。
+        const Rect edge = metrics::screenContentRect();
+        auto canvas = Canvas::window();
+        canvas.rectFilled(edge, color(ColorSlot::ChildBg));
+        reportLayoutPart("background", edge, {.requireUnclipped = true});
+        const float pad = .5f * metrics::fontSize();
+        const Rect box{edge.x + pad, edge.y + pad, edge.w - 2 * pad, edge.h - 2 * pad};
+        const auto caption = metrics::wrapText(box, drafts[scene].line, 0, 3);
+        canvas.textWrapped(caption, color(ColorSlot::Text));
+        if (!caption.lines.empty())
+            reportLayoutPart("caption", {box.x, box.y, box.w, caption.height}, {.requireUnclipped = true});
+        auto& fields = window["body"_id]["editor"_id].child;
+        fields["note"_id].text = std::format("预览 {} 行  ·  {}", caption.lines.size(),
+            caption.truncated ? "已省略，草稿完整" : "完整显示");
     }
 
     void selectScene(int index) {
@@ -66,9 +103,15 @@ struct Transcript {
         setSizeOverrides(body["scenes"_id], {.fixedWEm = scenesEm});
         setSizeOverrides(body["details"_id], {.fixedWEm = detailsEm});
         setStretch(body["editor"_id], 1);
-        body["editor"_id].child["line"_id].placeholder = "输入草稿";
+        auto& fields = body["editor"_id].child;
+        auto& preview = fields["preview"_id];
+        preview.padding = Vec2{0, 0};
+        preview.body = [this](const Vec2&) { drawPreview(); };
+        setSizeOverrides(preview, {.minHEm = 2.5f, .prefHEm = 5.5f, .shrinkPriority = 1});
+        setStretch(preview, 1);
+        fields["line"_id].placeholder = "输入草稿";
         body["details"_id]["speaker"_id].placeholder = "例如 主播 A";
-        body["editor"_id].child["line"_id].onChange = [this](const std::string& text) {
+        fields["line"_id].onChange = [this](const std::string& text) {
             drafts[scene].line = text;
         };
         body["details"_id]["speaker"_id].onChange = [this](const std::string& text) {
@@ -76,10 +119,12 @@ struct Transcript {
         };
         body["scenes"_id]["a"_id].onClick([this] { selectScene(0); });
         body["scenes"_id]["b"_id].onClick([this] { selectScene(1); });
+        window["tools"_id]["outline"_id].onClick([this] { toggleOutlines(); });
         window["tools"_id]["toggle"_id].onClick([this] {
             wantsDetails = !wantsDetails;
             showSidebars();
         });
+        selectScene(0);
         window.onFrame([this] { arrange(); });
     }
 };

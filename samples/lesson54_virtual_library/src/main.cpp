@@ -4,14 +4,15 @@ using namespace Mk::ui;
 
 auto detailFields() {
     return column("info"_id).margin(0).spacing(8).children(
-        label("title"_id, "素材详情"), label("name"_id, "未选择"),
-        label("duration"_id, ""), label("position"_id, ""));
+        label("title"_id, "素材详情"), label("name"_id, "未选择"), plotLines("wave"_id),
+        label("duration"_id, ""), label("position"_id, ""), spacer("tail"_id));
 }
 
 struct BrowserPanes {
     ChromeSlot chromeSlot{};
     VirtualList<"list"> list;
     decltype(part(detailFields())) info{detailFields()};
+    LayoutCandidate full, compact, minimum, textOnly;
 
     void visitChildren(auto visit) { visit(list); visit(info); }
 
@@ -19,13 +20,41 @@ struct BrowserPanes {
         return {available.w, 12 * metrics::fontSize()};
     }
 
+    void prepareDetails() {
+        auto& wave = info["wave"_id];
+        setSizeOverrides(wave, {.minHEm = 2, .maxHEm = 9, .shrinkPriority = 1});
+        setStretch(wave, 3);
+        setStretch(info["tail"_id], 1);
+        // 每档都写明会变化的首选高度，避免从紧凑档返回时继续使用 4 em。
+        full.updateSizeOverrides(wave, [](auto& s) { s.prefHEm = 6; });
+        full.setVisible(info["title"_id], true);
+        full.setVisible(wave, true);
+        full.setLength(info.spacing, 8);
+
+        compact = full;
+        compact.setVisible(info["title"_id], false);
+        compact.setLength(info.spacing, 4);
+        compact.updateSizeOverrides(wave, [](auto& s) { s.prefHEm = 4; });
+        minimum = compact;
+        minimum.updateSizeOverrides(wave, [](auto& s) { s.fixedHEm = s.minHEm; });
+        textOnly = compact;
+        textOnly.setVisible(wave, false);
+    }
+
     void draw(const Rect& bounds) {
         const float em = metrics::fontSize();
-        // 分栏只改变两个矩形。列表和详情始终保持挂载。
+        // 只用纯文字档确定下限，避免上一帧的波形高度影响这次分栏。
         const auto split = responsiveSplit(bounds, list, info, {
             .gap = 16, .firstFraction = .65f, .firstStackedFraction = .6f,
             .firstMinimum = {15 * em, 4 * em},
-            .secondMinimum = {11 * em, hintOf(info, {bounds.w, 0}).h}});
+            .secondMinimum = {11 * em, textOnly.measureAtWidth(info, bounds.w).h}});
+        const auto fits = [&](const LayoutCandidate& plan) {
+            return plan.measureAtWidth(info, split.second.w).h <= split.second.h;
+        };
+        // 下限只用于试排，紧凑档仍允许波形利用剩余高度。
+        if (fits(full)) full.apply();
+        else if (fits(minimum)) compact.apply();
+        else textOnly.apply();
         Mk::wg2::layout(list, split.first);
         Mk::wg2::layout(info, split.second);
     }
@@ -35,7 +64,8 @@ struct Library {
     static constexpr auto title = "54  /  素材库";
     Mk::View<Library> window;
     std::vector<int> ids;
-    int selected = -1;
+    int selected = 1;
+    std::vector<float> samples = std::vector<float>(256);
     bool onlyMarked{};
     bool reversed{};
 
@@ -51,7 +81,11 @@ struct Library {
     void describe(bool scroll) {
         auto& body = window["body"_id];
         auto& info = body.info;
-        if (selected < 0) return;
+        // 只给当前素材生成示意波形，不读取音频文件。
+        for (int i = 0; i < int(samples.size()); ++i) {
+            const float t = float(i) / samples.size();
+            samples[i] = std::sin(t * (70 + selected % 31)) * std::cos(t * (6 + selected % 13));
+        }
         info["name"_id].text = std::format("录音 {:05}.wav", selected);
         info["duration"_id].text = std::format("时长 {} 秒", 2 + selected % 90);
         const auto it = std::ranges::find(ids, selected);
@@ -81,6 +115,11 @@ struct Library {
         window.host().setScalePolicy({});
         auto& body = window["body"_id];
         auto& list = body.list;
+        auto& wave = body.info["wave"_id];
+        wave.values = &samples;
+        wave.scaleMin = -1.f;
+        wave.scaleMax = 1.f;
+        body.prepareDetails();
         setStretch(body, 1);
         list.selected = &selected;
         list.text = [this](int row) {

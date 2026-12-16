@@ -23,6 +23,8 @@
 
 全部课程共用正式安装在 `C:/Cpp_Libs/mt/lib/Release/mkui` 的 SDK。CMake 通过 `MKUI_ROOT` 定位 `lib/cmake/mkui/mkuiConfig.cmake`，课程只链接 `Mk::mkui`。学习工程可独立放置，无需框架源码目录。
 
+第 48、49、53、54 课使用 MKUI R12–R16 接口，配套版本为 `imgui_mk` 提交 `ea0b286`。升级时请同时更新 SDK 的模块文件和静态库。
+
 在 Windows 的 VS 18 x64 开发者 PowerShell 中，从本工程根目录执行下面的命令。使用 CMake 4.5、Ninja、MSVC、静态运行库、SDL3 和 Vulkan。
 
 ~~~powershell
@@ -123,17 +125,19 @@ cmake --build build/release --target lesson00
 
 ## 布局进阶
 
-第 49、50、53、54、63 课采用 `setScalePolicy({})`。字号跟随所在屏幕的 DPI，单独拖动窗口边缘时保持不变。1 em 等于当前有效字号。建议先在第 49 课打开“查看分栏”，再对照其他课程观察窗口变窄时控件怎样调整。
+第 48、49、50、53、54、63 课采用 `setScalePolicy({})`。字号跟随所在屏幕的 DPI，单独拖动窗口边缘时保持不变。1 em 等于当前有效字号。建议先在第 49 课打开“查看分栏”，再对照其他课程观察窗口变窄时控件怎样调整。
+
+单独构建本轮四个示例可执行 `cmake --build build/release --target lesson48 lesson49 lesson53 lesson54`。
 
 | 目标 | 课程 | 本课重点 |
 |---|---|---|
-| lesson48 | [固定标签列与弹性输入框](samples/lesson48_aligned_form/README.md) | 用同一套宽度规则让三行长短不同的字段对齐。 |
-| lesson49 | [两栏对照与权重切换](samples/lesson49_weighted_compare/README.md) | 用伸展权重和收缩优先级调节两栏，查看实际宽度与布局诊断。 |
+| lesson48 | [固定标签列与弹性输入框](samples/lesson48_aligned_form/README.md) | R13 · 量出最长标签，用滚动区净宽和下拉框所需宽度切换文案。 |
+| lesson49 | [两栏对照与权重切换](samples/lesson49_weighted_compare/README.md) | R14 · 调节伸展权重和收缩优先级，区分可点、禁用和完全裁剪。 |
 | lesson50 | [随窗口宽度重排的素材墙](samples/lesson50_responsive_grid/README.md) | 按可用宽度和字号计算列数，按钮铺满单元格并保留点击计数。 |
 | lesson51 | [自然宽度换行与组合筛选](samples/lesson51_wrap_facets/README.md) | 把多个长度不同的条件摆成标签行，并用交集筛选素材。 |
 | lesson52 | [波形与峰值叠层](samples/lesson52_wave_overlay/README.md) | 在同一绘图区叠放曲线与峰值提示，用增益滑块观察削波。 |
-| lesson53 | [宽屏三栏与窄屏专注模式](samples/lesson53_adaptive_inspector/README.md) | 按字号预留编辑区宽度，保留属性栏偏好和各段草稿。 |
-| lesson54 | [一万条素材与详情联动](samples/lesson54_virtual_library/README.md) | 让列表和详情在左右、上下两种排列间切换，按编号保留选择。 |
+| lesson53 | [宽屏三栏与窄屏专注模式](samples/lesson53_adaptive_inspector/README.md) | R12、R15 · 在子窗内贴边绘制字幕预览，按宽高省略，同时保留完整草稿。 |
+| lesson54 | [一万条素材与详情联动](samples/lesson54_virtual_library/README.md) | R16 · 在分栏后试排完整、紧凑和纯文字三档，按编号保留选择。 |
 | lesson55 | [可浮动的四区工作台](samples/lesson55_dock_workspace/README.md) | 把窗口级停靠与普通控件布局组合起来，在内存中保存和恢复分区。 |
 
 ## 把同一扇窗口的布局拆到多个文件
